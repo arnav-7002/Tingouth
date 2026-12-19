@@ -1,46 +1,44 @@
-name: build
+name: Android APK Build
 
 on:
-push:
-workflow_dispatch:
+  push:
+  workflow_dispatch:
 
 jobs:
-apk:
-runs-on: ubuntu-latest
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-steps:
-  - name: Checkout
-    uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-  - name: Setup Java
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-  - name: Setup Android SDK
-    uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licences
+        run: yes | sdkmanager --licenses
 
-  - name: Accept licenses
-    run: yes | sdkmanager --licenses || true
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
-  - name: Install SDK packages
-    run: |
-      sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Generate project files
+        run: bash setup.sh
 
-  - name: Generate project
-    run: bash setup.sh
+      - name: Generate Gradle wrapper
+        run: gradle wrapper --gradle-version 8.7
 
-  - name: Generate Gradle wrapper
-    run: gradle wrapper --gradle-version 8.7
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
 
-  - name: Build APK
-    run: |
-      chmod +x gradlew
-      ./gradlew assembleDebug --no-daemon
-
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: toing-auth-apk
-      path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: toing-auth-apk
+          path: app/build/outputs/apk/debug/app-debug.apk

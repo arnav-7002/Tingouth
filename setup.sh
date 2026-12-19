@@ -257,7 +257,9 @@ import java.security.MessageDigest
 /** Clone identity from the data dir: every clone shares one package name. */
 object CloneId {
     fun of(ctx: Context): String {
-        val dir = ctx.dataDir ?: ctx.filesDir?.parentFile?.absolutePath ?: "unknown"
+        val dir = ctx.dataDir?.absolutePath
+            ?: ctx.filesDir?.parentFile?.absolutePath
+            ?: "unknown"
         val idx = Regex("""/(?:virtual|users|clones|user)/?(\d+)/""")
             .find(dir)?.groupValues?.get(1)
         return if (idx != null) "c$idx-" + sha(dir) else "m-" + sha(dir)

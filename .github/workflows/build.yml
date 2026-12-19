@@ -33,13 +33,30 @@ jobs:
       - name: Generate Android project files
         run: bash setup.sh
 
+      - name: Ensure Xposed API jar
+        run: |
+          mkdir -p app/libs
+          curl -fsSL -o app/libs/XposedBridge-api-82.jar \
+            https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar \
+          || curl -fsSL -o app/libs/XposedBridge-api-82.jar \
+            https://raw.githubusercontent.com/firesunCN/WechatEnhancement/master/app/libs/XposedBridgeApi-82.jar \
+          || { rm -f app/libs/XposedBridge-api-82.jar; echo "jar fetch failed, falling back to maven repo"; }
+
+      - name: Verify Xposed API is resolvable
+        run: |
+          if [ -f app/libs/XposedBridge-api-82.jar ]; then
+            echo "Using local jar ($(stat -c%s app/libs/XposedBridge-api-82.jar) bytes)"
+          else
+            echo "No local jar; build will resolve from https://api.xposed.info/"
+          fi
+
       - name: Generate Gradle wrapper
-        run: gradle wrapper --gradle-version 8.7
+        run: gradle wrapper --gradle-version 8.9
 
       - name: Build APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

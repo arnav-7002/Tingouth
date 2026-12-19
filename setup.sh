@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 set -e
-mkdir -p app/src/main/kotlin/com/toingauth app/src/main/res/values app/src/main/res/layout app/src/main/res/xml app/src/main/assets .github/workflows
+mkdir -p app/src/main/kotlin/com/toingauth app/src/main/res/values app/src/main/res/layout app/src/main/res/xml app/src/main/assets app/libs .github/workflows
 
 cat > settings.gradle.kts <<'EOS'
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven("https://api.xposed.info/")
+        maven("https://artifactory.appodeal.com/appodeal-public/")
+    }
+}
 rootProject.name = "toing-auth"
 include(":app")
 EOS
@@ -29,6 +36,7 @@ local.properties
 .idea/
 build/
 captures/
+app/libs/*.jar
 EOS
 
 cat > app/build.gradle.kts <<'EOS'
@@ -55,7 +63,12 @@ android {
 }
 
 dependencies {
-    compileOnly("de.robv.android.xposed:api:82")
+    // Xposed API is compileOnly: the runtime supplies these classes.
+    // Prefer a locally staged jar, fall back to the maven repo.
+    val xposedApi = file("libs/XposedBridge-api-82.jar")
+    if (xposedApi.exists()) compileOnly(files(xposedApi))
+    else compileOnly("de.robv.android.xposed:api:82")
+
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
